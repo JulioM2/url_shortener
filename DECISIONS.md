@@ -43,3 +43,9 @@ Options: DateTime(timezone=True) on every column or one type_annotation_map entr
 Chosen: type_annotation_map on Base
 Why: Every future datetime column, like expires_at, is timezone-aware by default, and I can't forget it on one of them.
 
+Decision: How to create tables
+Options: Use migrations with alembic or create_all
+Chosen: Alembic
+Why: Alembic is what's used in real world with migrations, and it is more useful after the initial set up. And I'd need to change later to use it anyway.
+
+
