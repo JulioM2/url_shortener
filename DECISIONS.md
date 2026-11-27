@@ -13,3 +13,33 @@ Options: psycopg and asyncpg
 Chosen: psycopg
 Why: I'm somewhat familiar with this driver, as I've used it before.
 
+Decision: Where dependencies are listed
+Options: requirements.txt or pyproject.toml with uv
+Chosen: requirements.txt
+Why: It's what I'm already used to. I'd rather learn the project's patterns than a new tool at the same time.
+
+Decision: Code column length
+Options: Short limit (10), medium (32), or unlimited text
+Chosen: String(10)
+Why: Generated codes are short, and 10 characters is enough for custom aliases.
+
+Decision: Target URL column type
+Options: Unlimited Text or limited String
+Chosen: String(2048)
+Why: 2048 is a common practical limit for URLs. The database rejects longer values as a second safety net, and Pydantic gives the user a clean 422 before that point.
+
+Decision: Primary key
+Options: Use code as primary key or a separate integer id
+Chosen: Separate integer id, with code as a unique column
+Why: The clicks table in Phase 5 will point at the id, so a code can change later (renaming) without touching other tables, and this approach seems more simple to me.
+
+Decision: How created_at is set
+Options: Python default (datetime.now(UTC)) or database server_default (func.now())
+Chosen: server_default=func.now()
+Why: The database stamps every row with one clock, even for rows not inserted by my app.
+
+Decision: How timezone-aware datetimes are configured
+Options: DateTime(timezone=True) on every column or one type_annotation_map entry on Base
+Chosen: type_annotation_map on Base
+Why: Every future datetime column, like expires_at, is timezone-aware by default, and I can't forget it on one of them.
+
