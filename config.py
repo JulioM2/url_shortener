@@ -5,6 +5,7 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8")
     database_url: str
     test_database_url: str
+    base_url: str = "http://localhost:8000"
 
 
 settings = Settings()  # type: ignore[call-arg] # Loaded from .env file
