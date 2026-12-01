@@ -55,3 +55,13 @@ Chosen: secrets, and secrets.token_urlsafe
 Why: secrets package is safer than random and secrets.token_urlsafe produces code that rarely collide, has more than 1 trillion code possibilities, and has simpler code.
 
 
+Decision: Is short_url stored or calculated
+Options: Store the full URL in a column, or calculate base_url + "/" + code when building the response
+Chosen: Calculated by using a computed_field in LinkResponse schema and BASE_URL from settings
+Why: The domain changes between environments, and storing it would need a data migration to change it. Calculating make the process simpler.
+
+
+Decision: Same URL submitted twice
+Options: Return the existing link, or create a new one each time
+Chosen: Create a new link each time
+Why: Each link needs its own alias, expiry date and stats, and sharing one link between clients would mix their click counts. It also fits target_url not being unique.
