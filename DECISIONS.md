@@ -49,3 +49,9 @@ Chosen: Alembic
 Why: Alembic is what's used in real world with migrations, and it is more useful after the initial set up. And I'd need to change later to use it anyway.
 
 
+Decision: Which package and function to use to generate random code for url
+Options: random or secrets packages from Python. In case of secrets package, secrets.choice or secrets.token_urlsafe
+Chosen: secrets, and secrets.token_urlsafe
+Why: secrets package is safer than random and secrets.token_urlsafe produces code that rarely collide, has more than 1 trillion code possibilities, and has simpler code.
+
+
