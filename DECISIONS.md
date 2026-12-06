@@ -101,3 +101,21 @@ Decision: Where the test database URL comes from
 Options: Hardcoded in conftest.py, a TEST_DATABASE_URL in .env, or an environment variable set when running pytest
 Chosen: TEST_DATABASE_URL in Settings (read from .env or the environment); it is optional, so the app itself does not need it
 Why: Keeps the password out of committed files. The test setup refuses to run unless the database name ends in "_test", because it drops every table at the end of the session.
+
+
+Decision: Which characters and lengths a custom alias may have
+Options: Letters and digits only, or also hyphens and underscores; different minimum and maximum lengths
+Chosen: 3 to 10 characters, letters, digits, "-" and "_" (^[A-Za-z0-9_-]+$)
+Why: The code column is String(10), so 10 is the maximum the database accepts. 3 is the minimum so aliases are not trivially guessable. "-" and "_" are the same characters the generated codes can contain.
+
+
+Decision: Are aliases case sensitive
+Options: Case sensitive ("Promo" and "promo" are different), or case insensitive
+Chosen: Case sensitive
+Why: Generated codes are mixed case, and PostgreSQL compares strings case sensitively, so there is nothing to normalise and the database unique constraint matches the rule exactly. The cost is that two people typing "Promo" and "promo" reach different links.
+
+
+Decision: Reserved aliases
+Options: Block nothing, or block the paths the app already uses
+Chosen: api, docs, redoc, health and hello are rejected (compared case insensitively), by a validator in the request schema
+Why: "/{code}" is registered last, so these fixed paths always win and an alias with the same name would never work. The check only needs the input, so it belongs in the schema and gives a 422 before the route runs.

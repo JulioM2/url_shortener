@@ -16,9 +16,9 @@ router = APIRouter()
 )
 async def create_link(
     client_link: LinkRequest, db: Annotated[AsyncSession, Depends(get_db)]
-):
+) -> models.Link:
     new_link = models.Link(
-        code=random_code(),
+        code=client_link.alias or random_code(),
         target_url=str(client_link.target_url),
     )
     db.add(new_link)
