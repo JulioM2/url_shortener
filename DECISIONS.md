@@ -245,3 +245,9 @@ Decision: Is the expiry check part of the shared dependency
 Options: Check expiry in get_link_or_404, or only in the redirect route
 Chosen: Only in the redirect route
 Why: An API client may want to see the details and stats of an expired link, so those endpoints return 200 for it. Only a visitor following the short link gets 410.
+
+
+Decision: Does GET /api/links/{code} include the click count
+Options: Include total clicks in the details, or only in the stats endpoint
+Chosen: Only in the stats endpoint; the details use the same LinkResponse as creating a link
+Why: A count query on every details request would be paid even by clients that do not want the number. The stats endpoint is where counts belong, and one response schema keeps POST and GET consistent.

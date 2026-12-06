@@ -8,6 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 import models
 from auth import require_api_key
 from database import get_db
+from dependencies import get_link_or_404
 from schemas import LinkRequest, LinkResponse
 from utils import random_code
 
@@ -67,3 +68,10 @@ async def create_link(
         status.HTTP_503_SERVICE_UNAVAILABLE,
         detail="Could not generate a unique code, please try again",
     )
+
+
+@router.get("/{code}", response_model=LinkResponse)
+async def get_link(
+    link: Annotated[models.Link, Depends(get_link_or_404)],
+) -> models.Link:
+    return link
