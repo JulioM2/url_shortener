@@ -5,6 +5,9 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from database import Base
 
+USER_AGENT_MAX_LENGTH = 512
+REFERRER_MAX_LENGTH = 2048
+
 
 class Link(Base):
     __tablename__ = "links"
@@ -29,7 +32,11 @@ class Click(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     link_id: Mapped[int] = mapped_column(ForeignKey("links.id", ondelete="CASCADE"))
     clicked_at: Mapped[datetime] = mapped_column(server_default=func.now())
-    user_agent: Mapped[str | None] = mapped_column(String(512), default=None)
-    referrer: Mapped[str | None] = mapped_column(String(2048), default=None)
+    user_agent: Mapped[str | None] = mapped_column(
+        String(USER_AGENT_MAX_LENGTH), default=None
+    )
+    referrer: Mapped[str | None] = mapped_column(
+        String(REFERRER_MAX_LENGTH), default=None
+    )
 
     link: Mapped[Link] = relationship(back_populates="clicks")

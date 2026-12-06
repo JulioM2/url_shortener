@@ -16,6 +16,7 @@ import models  # noqa: F401  (registers the tables on Base.metadata)
 from config import settings
 from database import CONNECT_ARGS, Base, get_db
 from main import app
+from routers import redirect as redirect_router
 
 
 def _get_test_database_url() -> str:
@@ -102,12 +103,15 @@ async def db_session(
 @pytest.fixture
 async def anonymous_client(
     session_maker: async_sessionmaker[AsyncSession],
+    monkeypatch: pytest.MonkeyPatch,
 ) -> AsyncIterator[httpx.AsyncClient]:
     """An HTTP client for the app that sends no API key.
 
-    get_db points at the test database. Redirects are not followed, so tests can
-    look at the 302 itself.
+    get_db, and the session the click-recording background task opens for itself,
+    both point at the test database. Redirects are not followed, so tests can look
+    at the 302 itself.
     """
+    monkeypatch.setattr(redirect_router, "AsyncSessionLocal", session_maker)
 
     async def override_get_db() -> AsyncIterator[AsyncSession]:
         async with session_maker() as session:

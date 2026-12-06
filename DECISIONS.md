@@ -215,3 +215,21 @@ Decision: Which index clicks get
 Options: No index, one on link_id, or one on (link_id, clicked_at)
 Chosen: One composite index on (link_id, clicked_at)
 Why: Every stats query filters by link and the per-day one also groups by time. The composite index serves both and any lookup by link_id alone, so a separate link_id index would be redundant.
+
+
+Decision: How a click is recorded
+Options: Save it inside the request before redirecting, a background task, a task queue, or Redis with batched writes
+Chosen: A FastAPI background task, run after the redirect response is sent
+Why: The visitor only cares about the redirect. Losing an occasional click if the server crashes right after responding is acceptable for this project (stats are approximate, not billing), and that is what makes a background task a valid choice. A queue or Redis would be overkill at this scale.
+
+
+Decision: Which database session the background task uses
+Options: Reuse the request's session from get_db, or open its own
+Chosen: record_click opens its own session from AsyncSessionLocal
+Why: I checked this FastAPI version (0.165): the clean-up of a dependency with yield runs after the background tasks, so the request's session would still be open. That behaviour has changed between versions, so relying on it would break silently on an upgrade. A task with its own session works either way. If saving fails, the error is logged and the visitor is not affected.
+
+
+Decision: Empty and very long User-Agent and Referer headers
+Options: Store them as they come, or treat empty as missing and cut long ones to the column length
+Chosen: Empty becomes NULL; user agents are cut to 512 and referrers to 2048 characters
+Why: Both headers are optional (curl or a directly typed link sends no Referer), and an unlimited header would otherwise make the insert fail and lose the click.
