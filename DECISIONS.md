@@ -161,3 +161,9 @@ Decision: How expired links are tested
 Options: Insert an already expired link directly into the test database, or create a link that expires soon and fake the current time (or wait)
 Chosen: Insert the expired link directly with a session
 Why: The API rejects past expiry dates, so there is no other way to create one without extra libraries. Waiting would make slow, flaky tests, and a time-faking library adds a dependency for one test.
+
+
+Decision: Where the API key lives, and its type
+Options: A setting in .env, or a database table of keys; a plain str or a SecretStr
+Chosen: One API_KEY setting in .env, typed as SecretStr
+Why: There is one client and one key, so a table of keys is a later feature. SecretStr prints as "**********" in repr, logs and error messages, so the key cannot leak through a traceback or a debug print; the real value is only read with get_secret_value() where it is compared.
