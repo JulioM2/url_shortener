@@ -37,6 +37,6 @@ async def test_unknown_code_returns_404(client: httpx.AsyncClient) -> None:
 async def test_docs_still_work_next_to_the_redirect_route(
     client: httpx.AsyncClient,
 ) -> None:
-    for path in ("/docs", "/openapi.json", "/hello"):
+    for path in ("/docs", "/openapi.json", "/health"):
         response = await client.get(path)
         assert response.status_code == 200, path

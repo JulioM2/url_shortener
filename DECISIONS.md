@@ -117,7 +117,7 @@ Why: Generated codes are mixed case, and PostgreSQL compares strings case sensit
 
 Decision: Reserved aliases
 Options: Block nothing, or block the paths the app already uses
-Chosen: api, docs, redoc, health and hello are rejected (compared case insensitively), by a validator in the request schema
+Chosen: api, docs, redoc and health are rejected (compared case insensitively; "hello" was also reserved until the hello endpoint was replaced by /health), by a validator in the request schema
 Why: "/{code}" is registered last, so these fixed paths always win and an alias with the same name would never work. The check only needs the input, so it belongs in the schema and gives a 422 before the route runs.
 
 
@@ -287,3 +287,9 @@ Decision: Error response format
 Options: Keep FastAPI's default {"detail": ...}, or design a custom format with exception handlers
 Chosen: Keep the default
 Why: Clients already expect it and FastAPI's own 422 responses use it, so a custom format would also need handlers for validation errors to stay consistent. A test calls each error the API can produce (401, 404, 405, 409, 410, 422, 503) and checks the status, the shape and the message.
+
+
+Decision: What the health check reports
+Options: Only "the app is running", or also whether the database can be reached
+Chosen: GET /health runs SELECT 1; it answers {"status": "ok"}, or 503 {"detail": "Database unavailable"} if that fails. It is public and replaces the /hello endpoint from the first setup
+Why: Deployment platforms and monitoring tools call it without an API key, and a running app that cannot reach its database is not healthy. /health is a single path segment like /{code}, so it is included before the redirect router and "health" is a reserved alias.

@@ -18,7 +18,7 @@ TargetUrl = Annotated[HttpUrl, UrlConstraints(max_length=2048)]
 
 # Paths that already belong to the app. "/{code}" matches any single segment, so
 # an alias with one of these names could never be reached (or would hide the page).
-RESERVED_ALIASES = frozenset({"api", "docs", "redoc", "health", "hello"})
+RESERVED_ALIASES = frozenset({"api", "docs", "redoc", "health"})
 
 
 class LinkRequest(BaseModel):

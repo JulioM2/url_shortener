@@ -77,9 +77,7 @@ async def test_aliases_with_the_wrong_length_are_rejected(
     assert response.status_code == 422
 
 
-@pytest.mark.parametrize(
-    "alias", ["api", "docs", "redoc", "health", "hello", "DOCS", "Api"]
-)
+@pytest.mark.parametrize("alias", ["api", "docs", "redoc", "health", "DOCS", "Api"])
 async def test_reserved_aliases_are_rejected(
     client: httpx.AsyncClient, alias: str
 ) -> None:
