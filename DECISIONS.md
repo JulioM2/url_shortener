@@ -83,3 +83,21 @@ Decision: How development dependencies are listed
 Options: One requirements.txt for everything, or requirements.txt for the app plus requirements-dev.txt for tools
 Chosen: Two files; requirements-dev.txt starts with "-r requirements.txt"
 Why: The app (and the Docker image) only needs the runtime packages, while pytest and ruff are only needed while developing. requirements.txt was also out of date (it was missing alembic), so it is regenerated from the working environment, with every version pinned.
+
+
+Decision: Which database the tests use
+Options: A separate PostgreSQL database, SQLite in memory, or the development database with every test rolled back
+Chosen: A separate PostgreSQL database (url_shortener_test)
+Why: The tests run on the same database engine as the app, so date, constraint and unique-violation behaviour is the real one. It already exists from the database setup.
+
+
+Decision: When test tables are created and emptied
+Options: Create and drop the tables for every test, or create them once per session
+Chosen: Create them once per session from the models, and TRUNCATE them before every test
+Why: Creating tables once is fast, and emptying them before each test means a leftover link such as "promo" can't break another test. The tests check the models, not the migrations (the migration chain is checked separately in Step 7.1).
+
+
+Decision: Where the test database URL comes from
+Options: Hardcoded in conftest.py, a TEST_DATABASE_URL in .env, or an environment variable set when running pytest
+Chosen: TEST_DATABASE_URL in Settings (read from .env or the environment); it is optional, so the app itself does not need it
+Why: Keeps the password out of committed files. The test setup refuses to run unless the database name ends in "_test", because it drops every table at the end of the session.
