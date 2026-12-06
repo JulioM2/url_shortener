@@ -1,3 +1,4 @@
+from datetime import datetime
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, status
@@ -19,9 +20,11 @@ def is_unique_violation(error: IntegrityError) -> bool:
     return getattr(error.orig, "sqlstate", None) == UNIQUE_VIOLATION
 
 
-async def save_link(db: AsyncSession, code: str, target_url: str) -> models.Link | None:
+async def save_link(
+    db: AsyncSession, code: str, target_url: str, expires_at: datetime | None
+) -> models.Link | None:
     """Insert a link, returning None if the code is already taken."""
-    link = models.Link(code=code, target_url=target_url)
+    link = models.Link(code=code, target_url=target_url, expires_at=expires_at)
     db.add(link)
     try:
         await db.commit()
@@ -44,14 +47,16 @@ async def create_link(
 
     if client_link.alias is not None:
         # The client chose this code, so if it is taken they need to know.
-        link = await save_link(db, client_link.alias, target_url)
+        link = await save_link(
+            db, client_link.alias, target_url, client_link.expires_at
+        )
         if link is None:
             raise HTTPException(status.HTTP_409_CONFLICT, detail="Alias already taken")
         return link
 
     # The client chose nothing, so a collision is ours to solve: try another code.
     for _ in range(MAX_CODE_ATTEMPTS):
-        link = await save_link(db, random_code(), target_url)
+        link = await save_link(db, random_code(), target_url, client_link.expires_at)
         if link is not None:
             return link
     raise HTTPException(

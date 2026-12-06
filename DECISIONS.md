@@ -137,3 +137,21 @@ Decision: How the collision handling is tested
 Options: Create billions of links, or replace the code generator with a fake one during the test
 Chosen: pytest's monkeypatch replaces routers.links.random_code with a fake that returns an existing code first
 Why: Collisions almost never happen naturally, so the only way to test them is to force one.
+
+
+Decision: What an expiry date in the past means, and which status code
+Options: Accept it, reject it with 422 from a schema validator, or reject it with 400 from the route
+Chosen: Reject with 422, using a validator in LinkRequest
+Why: The rule only needs the input and the current time, so it stays with the other input rules in the schema and shows up in the same error format. The validator compares against datetime.now(UTC).
+
+
+Decision: Expiry dates without a time zone
+Options: Assume UTC, assume the server's local time, or reject them
+Chosen: Reject them (422); the field is a Pydantic AwareDatetime
+Why: Guessing a time zone silently changes when a link expires. Clients can send any offset ("-03:00", "Z"); it is the same instant once stored.
+
+
+Decision: Time zone of database connections
+Options: Leave the server's time zone, or force UTC on every connection
+Chosen: Force UTC with the connection option "-c timezone=UTC"
+Why: Without it, response times use whatever time zone the PostgreSQL server has, so the same API would answer with "-03:00" on this machine and "+00:00" in Docker. Columns are stored as TIMESTAMP WITH TIME ZONE either way.

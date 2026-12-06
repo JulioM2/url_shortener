@@ -1,7 +1,8 @@
-from datetime import datetime
+from datetime import UTC, datetime
 from typing import Annotated
 
 from pydantic import (
+    AwareDatetime,
     BaseModel,
     ConfigDict,
     Field,
@@ -29,6 +30,10 @@ class LinkRequest(BaseModel):
         pattern=r"^[A-Za-z0-9_-]+$",
         description="Optional custom code: 3-10 letters, digits, '-' or '_'.",
     )
+    expires_at: AwareDatetime | None = Field(
+        default=None,
+        description="Optional expiry. Must be in the future and include a time zone.",
+    )
 
     @field_validator("alias")
     @classmethod
@@ -37,12 +42,22 @@ class LinkRequest(BaseModel):
             raise ValueError("This alias is reserved")
         return alias
 
+    @field_validator("expires_at")
+    @classmethod
+    def expires_at_must_be_in_the_future(
+        cls, expires_at: datetime | None
+    ) -> datetime | None:
+        if expires_at is not None and expires_at <= datetime.now(UTC):
+            raise ValueError("expires_at must be in the future")
+        return expires_at
+
 
 class LinkResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
     target_url: str
     code: str
     created_at: datetime
+    expires_at: datetime | None
 
     @computed_field(description="Short URL")
     @property

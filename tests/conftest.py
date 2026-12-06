@@ -14,7 +14,7 @@ from sqlalchemy.pool import NullPool
 
 import models  # noqa: F401  (registers the tables on Base.metadata)
 from config import settings
-from database import Base, get_db
+from database import CONNECT_ARGS, Base, get_db
 from main import app
 
 
@@ -42,7 +42,9 @@ TEST_DATABASE_URL = _get_test_database_url()
 def _new_engine() -> AsyncEngine:
     # NullPool opens a fresh connection each time and closes it right after, so a
     # test that fails halfway can't leave a connection open that blocks drop_all.
-    return create_async_engine(TEST_DATABASE_URL, poolclass=NullPool)
+    return create_async_engine(
+        TEST_DATABASE_URL, poolclass=NullPool, connect_args=CONNECT_ARGS
+    )
 
 
 async def _create_all() -> None:
