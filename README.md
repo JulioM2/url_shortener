@@ -32,7 +32,7 @@ You only need Docker with the Compose plugin.
 cp .env.example .env
 ```
 
-Edit `.env` and set `API_KEY` and `POSTGRES_PASSWORD` (letters and digits only for the password, because it is placed inside a URL). A good key: `python3 -c "import secrets; print(secrets.token_urlsafe(32))"`. Compose ignores the `DATABASE_URL` line, because it builds the URL for the database container itself.
+Edit `.env` and set `API_KEY` and `POSTGRES_PASSWORD`. A good key: `python3 -c "import secrets; print(secrets.token_urlsafe(32))"`. Compose ignores the `DATABASE_URL` line, because it builds the URL for the database container itself.
 
 ```bash
 docker compose up --build
@@ -44,7 +44,7 @@ Stop it with `docker compose down`. Add `-v` to also delete the database volume.
 
 ## Local development
 
-Requirements: Python 3.15 and PostgreSQL 18 (other recent versions should work, but the pinned requirements and the Docker image use these).
+Requirements: Python 3.15 and PostgreSQL 18.
 
 **1. Create the role and the two databases.** One database is for development and one is for the tests:
 
@@ -54,7 +54,7 @@ sudo -u postgres createdb url_shortener --owner shortener
 sudo -u postgres createdb url_shortener_test --owner shortener
 ```
 
-The role must be allowed to log in with a password over `localhost` (see `pg_hba.conf`). Check with `psql -h localhost -U shortener -d url_shortener`.
+The role must be allowed to log in with a password over `localhost`. Check with `psql -h localhost -U shortener -d url_shortener`.
 
 **2. Install the dependencies:**
 
@@ -162,7 +162,7 @@ If the alias is already taken, the response is `409 Conflict`:
 {"detail": "Alias already taken"}
 ```
 
-Submitting the same URL twice creates two separate links, so each can have its own alias, expiry and stats.
+Submitting the same URL twice creates two separate links, so each can have its own alias, expiry, and stats.
 
 ### Follow a link
 
