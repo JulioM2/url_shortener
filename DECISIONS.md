@@ -77,3 +77,9 @@ Decision: Where the redirect route lives
 Options: In the links router, or in its own router without a prefix
 Chosen: Its own router (routers/redirect.py), included last in main.py
 Why: "/{code}" matches any single-segment path, so it has to be registered after every fixed single-segment route. A separate router also keeps it public when the /api routes get an API key later.
+
+
+Decision: How development dependencies are listed
+Options: One requirements.txt for everything, or requirements.txt for the app plus requirements-dev.txt for tools
+Chosen: Two files; requirements-dev.txt starts with "-r requirements.txt"
+Why: The app (and the Docker image) only needs the runtime packages, while pytest and ruff are only needed while developing. requirements.txt was also out of date (it was missing alembic), so it is regenerated from the working environment, with every version pinned.
