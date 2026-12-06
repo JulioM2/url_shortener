@@ -233,3 +233,15 @@ Decision: Empty and very long User-Agent and Referer headers
 Options: Store them as they come, or treat empty as missing and cut long ones to the column length
 Chosen: Empty becomes NULL; user agents are cut to 512 and referrers to 2048 characters
 Why: Both headers are optional (curl or a directly typed link sends no Referer), and an unlimited header would otherwise make the insert fail and lose the click.
+
+
+Decision: Shared "get link or 404" as a dependency or a helper function
+Options: A dependency injected into the route parameters, or a helper function called from inside the route
+Chosen: A dependency, get_link_or_404 in dependencies.py
+Why: The redirect, details and stats routes all start with the same lookup, and a dependency keeps their bodies short. If the 404 rule changes (case-insensitive codes, hiding deleted links) it changes in one place. None of the routes needs extra arguments for the lookup, which is the case where a plain helper would be better.
+
+
+Decision: Is the expiry check part of the shared dependency
+Options: Check expiry in get_link_or_404, or only in the redirect route
+Chosen: Only in the redirect route
+Why: An API client may want to see the details and stats of an expired link, so those endpoints return 200 for it. Only a visitor following the short link gets 410.

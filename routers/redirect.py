@@ -4,11 +4,10 @@ from typing import Annotated
 
 from fastapi import APIRouter, BackgroundTasks, Depends, Header, HTTPException, status
 from fastapi.responses import RedirectResponse
-from sqlalchemy import select
-from sqlalchemy.ext.asyncio import AsyncSession
 
 import models
-from database import AsyncSessionLocal, get_db
+from database import AsyncSessionLocal
+from dependencies import get_link_or_404
 
 logger = logging.getLogger(__name__)
 
@@ -46,16 +45,12 @@ async def record_click(
 
 @router.get("/{code}", response_class=RedirectResponse)
 async def redirect_to_target(
-    code: str,
-    db: Annotated[AsyncSession, Depends(get_db)],
+    link: Annotated[models.Link, Depends(get_link_or_404)],
     background_tasks: BackgroundTasks,
     user_agent: Annotated[str | None, Header()] = None,
     # The HTTP header really is spelled "Referer" (a historic typo in the standard).
     referer: Annotated[str | None, Header()] = None,
 ) -> RedirectResponse:
-    link = await db.scalar(select(models.Link).where(models.Link.code == code))
-    if link is None:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, detail="Link not found")
     # Checked when the link is opened, so expiry is exact to the second and needs
     # no cleanup job.
     if link.expires_at is not None and link.expires_at <= datetime.now(UTC):
