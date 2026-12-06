@@ -119,3 +119,9 @@ Decision: Reserved aliases
 Options: Block nothing, or block the paths the app already uses
 Chosen: api, docs, redoc, health and hello are rejected (compared case insensitively), by a validator in the request schema
 Why: "/{code}" is registered last, so these fixed paths always win and an alias with the same name would never work. The check only needs the input, so it belongs in the schema and gives a 422 before the route runs.
+
+
+Decision: How a taken alias is detected
+Options: Query first and return 409 if it exists, or let the unique constraint reject the insert and catch the error
+Chosen: Rely only on the unique constraint on links.code; catch IntegrityError, check it is a unique violation (SQLSTATE 23505), roll back and return 409
+Why: A check-then-insert query has a race: two simultaneous requests can both see the alias as free. Only the database sees both writes. A test sends five simultaneous requests for one alias and gets exactly one 201 and four 409s. The extra "nice error" query is not worth it, because the 409 message is already clear.

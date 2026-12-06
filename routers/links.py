@@ -1,6 +1,7 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, HTTPException, status
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 import models
@@ -9,6 +10,12 @@ from schemas import LinkRequest, LinkResponse
 from utils import random_code
 
 router = APIRouter()
+
+UNIQUE_VIOLATION = "23505"  # PostgreSQL error code for a unique constraint violation
+
+
+def is_unique_violation(error: IntegrityError) -> bool:
+    return getattr(error.orig, "sqlstate", None) == UNIQUE_VIOLATION
 
 
 @router.post(
@@ -22,5 +29,14 @@ async def create_link(
         target_url=str(client_link.target_url),
     )
     db.add(new_link)
-    await db.commit()
+    try:
+        await db.commit()
+    except IntegrityError as error:
+        # The failed transaction must be undone before the session is used again.
+        await db.rollback()
+        if client_link.alias is None or not is_unique_violation(error):
+            raise
+        raise HTTPException(
+            status.HTTP_409_CONFLICT, detail="Alias already taken"
+        ) from error
     return new_link
