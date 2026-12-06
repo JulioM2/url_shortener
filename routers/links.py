@@ -12,10 +12,26 @@ from utils import random_code
 router = APIRouter()
 
 UNIQUE_VIOLATION = "23505"  # PostgreSQL error code for a unique constraint violation
+MAX_CODE_ATTEMPTS = 5
 
 
 def is_unique_violation(error: IntegrityError) -> bool:
     return getattr(error.orig, "sqlstate", None) == UNIQUE_VIOLATION
+
+
+async def save_link(db: AsyncSession, code: str, target_url: str) -> models.Link | None:
+    """Insert a link, returning None if the code is already taken."""
+    link = models.Link(code=code, target_url=target_url)
+    db.add(link)
+    try:
+        await db.commit()
+    except IntegrityError as error:
+        # The failed transaction must be undone before the session is used again.
+        await db.rollback()
+        if not is_unique_violation(error):
+            raise
+        return None
+    return link
 
 
 @router.post(
@@ -24,19 +40,21 @@ def is_unique_violation(error: IntegrityError) -> bool:
 async def create_link(
     client_link: LinkRequest, db: Annotated[AsyncSession, Depends(get_db)]
 ) -> models.Link:
-    new_link = models.Link(
-        code=client_link.alias or random_code(),
-        target_url=str(client_link.target_url),
+    target_url = str(client_link.target_url)
+
+    if client_link.alias is not None:
+        # The client chose this code, so if it is taken they need to know.
+        link = await save_link(db, client_link.alias, target_url)
+        if link is None:
+            raise HTTPException(status.HTTP_409_CONFLICT, detail="Alias already taken")
+        return link
+
+    # The client chose nothing, so a collision is ours to solve: try another code.
+    for _ in range(MAX_CODE_ATTEMPTS):
+        link = await save_link(db, random_code(), target_url)
+        if link is not None:
+            return link
+    raise HTTPException(
+        status.HTTP_503_SERVICE_UNAVAILABLE,
+        detail="Could not generate a unique code, please try again",
     )
-    db.add(new_link)
-    try:
-        await db.commit()
-    except IntegrityError as error:
-        # The failed transaction must be undone before the session is used again.
-        await db.rollback()
-        if client_link.alias is None or not is_unique_violation(error):
-            raise
-        raise HTTPException(
-            status.HTTP_409_CONFLICT, detail="Alias already taken"
-        ) from error
-    return new_link

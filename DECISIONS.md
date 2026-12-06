@@ -125,3 +125,15 @@ Decision: How a taken alias is detected
 Options: Query first and return 409 if it exists, or let the unique constraint reject the insert and catch the error
 Chosen: Rely only on the unique constraint on links.code; catch IntegrityError, check it is a unique violation (SQLSTATE 23505), roll back and return 409
 Why: A check-then-insert query has a race: two simultaneous requests can both see the alias as free. Only the database sees both writes. A test sends five simultaneous requests for one alias and gets exactly one 201 and four 409s. The extra "nice error" query is not worth it, because the 409 message is already clear.
+
+
+Decision: What to do when a generated code is already taken
+Options: Fail with an error, or generate a new code and retry (and how many times)
+Chosen: Retry up to 5 times with a new code each time; if every attempt collides, return 503
+Why: The client chose nothing, so the collision is the server's problem. With 2^40 possible codes five failures in a row are practically impossible, so reaching the limit means something is wrong on the server (503 and "try again"), not that the client did something wrong (4xx). A custom alias is never retried, because the client asked for that exact code.
+
+
+Decision: How the collision handling is tested
+Options: Create billions of links, or replace the code generator with a fake one during the test
+Chosen: pytest's monkeypatch replaces routers.links.random_code with a fake that returns an existing code first
+Why: Collisions almost never happen naturally, so the only way to test them is to force one.
