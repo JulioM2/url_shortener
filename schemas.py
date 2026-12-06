@@ -1,4 +1,4 @@
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from typing import Annotated
 
 from pydantic import (
@@ -63,3 +63,23 @@ class LinkResponse(BaseModel):
     @property
     def short_url(self) -> str:
         return f"{settings.base_url.rstrip('/')}/{self.code}"
+
+
+class DayCount(BaseModel):
+    day: date = Field(description="The day, in UTC")
+    clicks: int
+
+
+class ReferrerCount(BaseModel):
+    referrer: str | None = Field(
+        description="Domain of the referring site, or null when there was none"
+    )
+    clicks: int
+
+
+class LinkStats(BaseModel):
+    total_clicks: int
+    clicks_per_day: list[DayCount] = Field(
+        description="Oldest first. Days without clicks are left out"
+    )
+    top_referrers: list[ReferrerCount] = Field(description="Most clicks first")

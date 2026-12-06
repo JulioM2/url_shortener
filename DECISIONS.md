@@ -251,3 +251,27 @@ Decision: Does GET /api/links/{code} include the click count
 Options: Include total clicks in the details, or only in the stats endpoint
 Chosen: Only in the stats endpoint; the details use the same LinkResponse as creating a link
 Why: A count query on every details request would be paid even by clients that do not want the number. The stats endpoint is where counts belong, and one response schema keeps POST and GET consistent.
+
+
+Decision: Which time zone defines a "day" in the stats
+Options: UTC, or the time zone of the client or server
+Chosen: UTC
+Why: It is the same for every client and every server. A click at 23:30 in Brazil counts for the next day, and a test checks exactly that case. The conversion is done in SQL with timezone('UTC', clicked_at).
+
+
+Decision: Days with zero clicks in clicks_per_day
+Options: Leave them out, or fill them in with 0
+Chosen: Leave them out
+Why: Simpler, and the client can fill gaps if it needs a continuous series. Filling them in would need a date range, which the endpoint does not take.
+
+
+Decision: How many top referrers, and what clicks without a referrer look like
+Options: A fixed number or a query parameter; null or a label such as "direct"
+Chosen: Query parameter "top" (default 5, between 1 and 20); referrers are grouped by lower-case domain and clicks without a usable referrer are reported as null
+Why: A parameter with a maximum keeps the response small and still flexible. null is explicit and cannot be confused with a real domain. A referrer that is not an http(s) URL also ends up as null, because no domain can be extracted from it.
+
+
+Decision: Should stats be limited to a date range
+Options: Optional from/to query parameters, or always all time
+Chosen: Always all time
+Why: Not needed for the MVP, and a range would also be needed for filling empty days. It can be added later without breaking the response format.
