@@ -155,3 +155,9 @@ Decision: Time zone of database connections
 Options: Leave the server's time zone, or force UTC on every connection
 Chosen: Force UTC with the connection option "-c timezone=UTC"
 Why: Without it, response times use whatever time zone the PostgreSQL server has, so the same API would answer with "-03:00" on this machine and "+00:00" in Docker. Columns are stored as TIMESTAMP WITH TIME ZONE either way.
+
+
+Decision: How expired links are tested
+Options: Insert an already expired link directly into the test database, or create a link that expires soon and fake the current time (or wait)
+Chosen: Insert the expired link directly with a session
+Why: The API rejects past expiry dates, so there is no other way to create one without extra libraries. Waiting would make slow, flaky tests, and a time-faking library adds a dependency for one test.
