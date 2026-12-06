@@ -167,3 +167,15 @@ Decision: Where the API key lives, and its type
 Options: A setting in .env, or a database table of keys; a plain str or a SecretStr
 Chosen: One API_KEY setting in .env, typed as SecretStr
 Why: There is one client and one key, so a table of keys is a later feature. SecretStr prints as "**********" in repr, logs and error messages, so the key cannot leak through a traceback or a debug print; the real value is only read with get_secret_value() where it is compared.
+
+
+Decision: Which header carries the API key
+Options: X-API-Key: <key>, or Authorization: Bearer <key>
+Chosen: X-API-Key
+Why: It is the common convention for plain API keys. Authorization: Bearer is for tokens such as JWTs, and this key is a fixed shared secret.
+
+
+Decision: How the key is compared
+Options: Normal ==, or secrets.compare_digest
+Chosen: secrets.compare_digest on the encoded bytes
+Why: == stops at the first differing character, so response times can leak how much of a guess was right (a timing attack). compare_digest takes the same time either way; encoding to bytes also avoids a TypeError when a header contains non-ASCII characters.
