@@ -275,3 +275,9 @@ Decision: Should stats be limited to a date range
 Options: Optional from/to query parameters, or always all time
 Chosen: Always all time
 Why: Not needed for the MVP, and a range would also be needed for filling empty days. It can be added later without breaking the response format.
+
+
+Decision: How the migrations are verified
+Options: Rely on the tests (which build tables from the models), or also run the whole migration chain on an empty database
+Chosen: Run the chain by hand on an empty database: alembic upgrade head, alembic check, alembic downgrade base, alembic upgrade head
+Why: The tests use create_all, so they would not catch a mistake in a migration. This was run against the empty test database (DATABASE_URL pointed at it for the commands): all four revisions applied, "alembic check" reported no difference between the models and the migrations, downgrade left only alembic_version, and upgrading again worked. The Docker setup runs "alembic upgrade head" on a fresh database every time it starts, which repeats part of this check. The empty first migration stays in the history, because it was already applied.
