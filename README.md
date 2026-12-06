@@ -1,5 +1,11 @@
 # URL Shortener
 
+![Python](https://img.shields.io/badge/Python-3.15-3776AB?logo=python&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-0.165-009688?logo=fastapi&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-18-4169E1?logo=postgresql&logoColor=white)
+![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)
+![Code style: ruff](https://img.shields.io/badge/code%20style-ruff-D7FF64?logo=ruff&logoColor=black)
+
 A URL shortener API built with FastAPI, SQLAlchemy (async) and PostgreSQL.
 
 An API client, holding an API key, sends a long URL and gets back a short link. Anyone who opens the short link is redirected to the original page, and each visit is recorded so the client can see how the link performs.
@@ -142,6 +148,20 @@ curl -X POST http://localhost:8000/api/links \
 | `alias` | no | Your own code: 3 to 10 letters, digits, `-` or `_`. Case sensitive. `api`, `docs`, `redoc` and `health` are reserved. Without it, a random 7-character code is generated |
 | `expires_at` | no | A date and time in the future that includes a time zone, for example `2030-12-31T23:59:59Z` or `2030-12-31T23:59:59-03:00`. Without it, the link never expires |
 
+With a custom alias and an expiry date:
+
+```bash
+curl -X POST http://localhost:8000/api/links \
+  -H "X-API-Key: $API_KEY" -H "Content-Type: application/json" \
+  -d '{"target_url": "https://example.com/promo", "alias": "promo", "expires_at": "2030-12-31T23:59:59Z"}'
+```
+
+If the alias is already taken, the response is `409 Conflict`:
+
+```json
+{"detail": "Alias already taken"}
+```
+
 Submitting the same URL twice creates two separate links, so each can have its own alias, expiry and stats.
 
 ### Follow a link
@@ -161,6 +181,8 @@ location: https://example.com/some/long/page
 curl -H "X-API-Key: $API_KEY" http://localhost:8000/api/links/qMP0eFI
 curl -H "X-API-Key: $API_KEY" "http://localhost:8000/api/links/qMP0eFI/stats?top=5"
 ```
+
+The details endpoint returns the same fields as creating a link. A stats response looks like this:
 
 ```json
 {
@@ -211,6 +233,15 @@ tests/              pytest tests
 DECISIONS.md        Log of the design decisions and the reasons for them
 ```
 
-## Design decisions
+## Design highlights
 
-The choices behind the project (database, status codes, alias rules, how clicks are recorded, and so on), with the options that were considered, are written down in [DECISIONS.md](DECISIONS.md).
+- **Uniqueness is enforced by the database.** Codes have a unique constraint, and a violation is turned into `409` (custom alias) or a retry with a new code (generated code). Checking first and inserting afterwards would let two simultaneous requests take the same code.
+- **Codes come from `secrets`,** not `random`, so they cannot be predicted.
+- **`302`, not `301`.** Browsers do not cache the redirect, so every click is counted and expiry takes effect immediately.
+- **Expiry is checked when the link is opened,** so it is exact to the second and needs no cleanup job.
+- **Clicks are saved in a background task** with their own database session, after the response is sent.
+- **Stats are computed in SQL** (`COUNT`, `GROUP BY`), so only the final numbers leave the database.
+- **The API key is checked once, on the router,** with a constant-time comparison, so a new `/api` route is protected automatically.
+- **Only `http` and `https` URLs are accepted,** so a short link can never run a `javascript:` URL in a visitor's browser.
+
+Every choice, with the options that were considered and the reason, is written down in [DECISIONS.md](DECISIONS.md).
