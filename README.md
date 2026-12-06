@@ -235,7 +235,7 @@ DECISIONS.md        Log of the design decisions and the reasons for them
 
 ## Design highlights
 
-- **Uniqueness is enforced by the database.** Codes have a unique constraint, and a violation is turned into `409` (custom alias) or a retry with a new code (generated code). Checking first and inserting afterwards would let two simultaneous requests take the same code.
+- **Uniqueness is enforced by the database.** Codes have a unique constraint, and a violation is turned into `409` or a retry with a new code. Checking first and inserting afterwards would let two simultaneous requests take the same code.
 - **Codes come from `secrets`,** not `random`, so they cannot be predicted.
 - **`302`, not `301`.** Browsers do not cache the redirect, so every click is counted and expiry takes effect immediately.
 - **Expiry is checked when the link is opened,** so it is exact to the second and needs no cleanup job.
@@ -243,5 +243,3 @@ DECISIONS.md        Log of the design decisions and the reasons for them
 - **Stats are computed in SQL** (`COUNT`, `GROUP BY`), so only the final numbers leave the database.
 - **The API key is checked once, on the router,** with a constant-time comparison, so a new `/api` route is protected automatically.
 - **Only `http` and `https` URLs are accepted,** so a short link can never run a `javascript:` URL in a visitor's browser.
-
-Every choice, with the options that were considered and the reason, is written down in [DECISIONS.md](DECISIONS.md).
