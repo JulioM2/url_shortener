@@ -293,3 +293,9 @@ Decision: What the health check reports
 Options: Only "the app is running", or also whether the database can be reached
 Chosen: GET /health runs SELECT 1; it answers {"status": "ok"}, or 503 {"detail": "Database unavailable"} if that fails. It is public and replaces the /hello endpoint from the first setup
 Why: Deployment platforms and monitoring tools call it without an API key, and a running app that cannot reach its database is not healthy. /health is a single path segment like /{code}, so it is included before the redirect router and "health" is a reserved alias.
+
+
+Decision: How the project is run in Docker
+Options: A Dockerfile for the app only, or a Dockerfile plus docker compose with the database
+Chosen: Dockerfile for the app, and docker-compose.yml that starts it next to PostgreSQL 18
+Why: The app cannot run without a database, so the Dockerfile alone would not make the project reproducible. The app container runs "alembic upgrade head" before starting uvicorn, so a fresh database gets its tables on the first start. It runs as a non-root user, has a health check on /health, and gets its settings from environment variables (the .env file is not copied into the image). The database is not published on a host port. Only the runtime requirements are installed, and tests are not part of the image; they run locally against the test database.

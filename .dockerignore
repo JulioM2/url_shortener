@@ -1,0 +1,20 @@
+# Secrets and local settings: configuration is passed in as environment variables.
+.env
+
+# Not needed to run the app
+.git
+.gitignore
+.venv
+__pycache__
+*.pyc
+.ruff_cache
+.pytest_cache
+tests
+pytest.ini
+ruff.toml
+requirements-dev.txt
+DECISIONS.md
+README.md
+Dockerfile
+docker-compose.yml
+.dockerignore
