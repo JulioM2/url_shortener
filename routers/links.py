@@ -6,11 +6,17 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 import models
+from auth import require_api_key
 from database import get_db
 from schemas import LinkRequest, LinkResponse
 from utils import random_code
 
-router = APIRouter()
+router = APIRouter(
+    prefix="/api/links",
+    tags=["links"],
+    # Applied to the whole router, so a route added later is protected automatically.
+    dependencies=[Depends(require_api_key)],
+)
 
 UNIQUE_VIOLATION = "23505"  # PostgreSQL error code for a unique constraint violation
 MAX_CODE_ATTEMPTS = 5
@@ -37,9 +43,7 @@ async def save_link(
     return link
 
 
-@router.post(
-    "/api/links", response_model=LinkResponse, status_code=status.HTTP_201_CREATED
-)
+@router.post("", response_model=LinkResponse, status_code=status.HTTP_201_CREATED)
 async def create_link(
     client_link: LinkRequest, db: Annotated[AsyncSession, Depends(get_db)]
 ) -> models.Link:

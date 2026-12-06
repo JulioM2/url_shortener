@@ -179,3 +179,9 @@ Decision: How the key is compared
 Options: Normal ==, or secrets.compare_digest
 Chosen: secrets.compare_digest on the encoded bytes
 Why: == stops at the first differing character, so response times can leak how much of a guess was right (a timing attack). compare_digest takes the same time either way; encoding to bytes also avoids a TypeError when a header contains non-ASCII characters.
+
+
+Decision: How /api routes are protected
+Options: Add the dependency to each route, or to the whole router
+Chosen: The links router has prefix "/api/links" and dependencies=[Depends(require_api_key)]
+Why: A route added to the router later is protected automatically; with per-route dependencies, forgetting one line would leave a route open and nothing would warn about it. A test reads every /api path from the OpenAPI schema and checks it answers 401 without a key. The redirect router has no prefix and no dependency, so short links stay public.

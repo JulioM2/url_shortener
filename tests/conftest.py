@@ -100,10 +100,14 @@ async def db_session(
 
 
 @pytest.fixture
-async def client(
+async def anonymous_client(
     session_maker: async_sessionmaker[AsyncSession],
 ) -> AsyncIterator[httpx.AsyncClient]:
-    """An HTTP client for the app, with get_db pointing at the test database."""
+    """An HTTP client for the app that sends no API key.
+
+    get_db points at the test database. Redirects are not followed, so tests can
+    look at the 302 itself.
+    """
 
     async def override_get_db() -> AsyncIterator[AsyncSession]:
         async with session_maker() as session:
@@ -111,9 +115,15 @@ async def client(
 
     app.dependency_overrides[get_db] = override_get_db
     transport = httpx.ASGITransport(app=app)
-    # Redirects are not followed, so tests can look at the 302 itself.
     async with httpx.AsyncClient(
         transport=transport, base_url="http://test", follow_redirects=False
     ) as test_client:
         yield test_client
     app.dependency_overrides.clear()
+
+
+@pytest.fixture
+async def client(anonymous_client: httpx.AsyncClient) -> httpx.AsyncClient:
+    """The same client, sending the correct API key with every request."""
+    anonymous_client.headers["X-API-Key"] = settings.api_key.get_secret_value()
+    return anonymous_client
