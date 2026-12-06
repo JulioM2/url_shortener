@@ -65,3 +65,15 @@ Decision: Same URL submitted twice
 Options: Return the existing link, or create a new one each time
 Chosen: Create a new link each time
 Why: Each link needs its own alias, expiry date and stats, and sharing one link between clients would mix their click counts. It also fits target_url not being unique.
+
+
+Decision: Which redirect status code
+Options: 301 (permanent), 302 (temporary), 307/308 (like 302/301 but keep the HTTP method)
+Chosen: 302
+Why: Browsers cache a 301 and stop asking the server, so later clicks could not be counted and expired links would keep working for visitors who already followed them. 302 makes every click reach the server, which Phase 3 (expiry) and Phase 5 (click recording) need. FastAPI's RedirectResponse defaults to 307, so the status is set explicitly.
+
+
+Decision: Where the redirect route lives
+Options: In the links router, or in its own router without a prefix
+Chosen: Its own router (routers/redirect.py), included last in main.py
+Why: "/{code}" matches any single-segment path, so it has to be registered after every fixed single-segment route. A separate router also keeps it public when the /api routes get an API key later.
