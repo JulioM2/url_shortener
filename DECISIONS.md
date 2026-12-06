@@ -281,3 +281,9 @@ Decision: How the migrations are verified
 Options: Rely on the tests (which build tables from the models), or also run the whole migration chain on an empty database
 Chosen: Run the chain by hand on an empty database: alembic upgrade head, alembic check, alembic downgrade base, alembic upgrade head
 Why: The tests use create_all, so they would not catch a mistake in a migration. This was run against the empty test database (DATABASE_URL pointed at it for the commands): all four revisions applied, "alembic check" reported no difference between the models and the migrations, downgrade left only alembic_version, and upgrading again worked. The Docker setup runs "alembic upgrade head" on a fresh database every time it starts, which repeats part of this check. The empty first migration stays in the history, because it was already applied.
+
+
+Decision: Error response format
+Options: Keep FastAPI's default {"detail": ...}, or design a custom format with exception handlers
+Chosen: Keep the default
+Why: Clients already expect it and FastAPI's own 422 responses use it, so a custom format would also need handlers for validation errors to stay consistent. A test calls each error the API can produce (401, 404, 405, 409, 410, 422, 503) and checks the status, the shape and the message.
