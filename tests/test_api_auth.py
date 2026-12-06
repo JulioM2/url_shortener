@@ -67,3 +67,20 @@ async def test_redirect_is_public(
 async def test_docs_are_public(anonymous_client: httpx.AsyncClient) -> None:
     for path in ("/docs", "/openapi.json"):
         assert (await anonymous_client.get(path)).status_code == 200
+
+
+def test_openapi_schema_documents_the_api_key() -> None:
+    schemes = app.openapi()["components"]["securitySchemes"]
+
+    assert {"type": "apiKey", "in": "header", "name": "X-API-Key"}.items() <= next(
+        iter(schemes.values())
+    ).items()
+
+
+async def test_401_tells_the_client_which_scheme_to_use(
+    anonymous_client: httpx.AsyncClient,
+) -> None:
+    response = await anonymous_client.post("/api/links")
+
+    assert response.status_code == 401
+    assert response.headers["www-authenticate"] == "APIKey"

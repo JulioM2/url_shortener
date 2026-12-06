@@ -185,3 +185,9 @@ Decision: How /api routes are protected
 Options: Add the dependency to each route, or to the whole router
 Chosen: The links router has prefix "/api/links" and dependencies=[Depends(require_api_key)]
 Why: A route added to the router later is protected automatically; with per-route dependencies, forgetting one line would leave a route open and nothing would warn about it. A test reads every /api path from the OpenAPI schema and checks it answers 401 without a key. The redirect router has no prefix and no dependency, so short links stay public.
+
+
+Decision: Switch to FastAPI's APIKeyHeader helper, and how it reports a missing key
+Options: Keep reading the header by hand, use APIKeyHeader with its default error, or use APIKeyHeader(auto_error=False) and raise my own 401
+Chosen: APIKeyHeader(name="X-API-Key", auto_error=False), with require_api_key raising the 401
+Why: The helper puts the key in the OpenAPI schema, so /docs gets an Authorize button. Its default error for a missing header is 401 "Not authenticated" in this FastAPI version, but older versions returned 403, and the message differs from the one for a wrong key. With auto_error=False both cases give the same 401 and message, and the existing tests did not need to change.
