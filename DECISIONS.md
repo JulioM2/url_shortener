@@ -191,3 +191,27 @@ Decision: Switch to FastAPI's APIKeyHeader helper, and how it reports a missing 
 Options: Keep reading the header by hand, use APIKeyHeader with its default error, or use APIKeyHeader(auto_error=False) and raise my own 401
 Chosen: APIKeyHeader(name="X-API-Key", auto_error=False), with require_api_key raising the 401
 Why: The helper puts the key in the OpenAPI schema, so /docs gets an Authorize button. Its default error for a missing header is 401 "Not authenticated" in this FastAPI version, but older versions returned 403, and the message differs from the one for a wrong key. With auto_error=False both cases give the same 401 and message, and the existing tests did not need to change.
+
+
+Decision: What is stored for each click
+Options: Time, user agent and referrer only; also the IP address; a hash of the IP address
+Chosen: Time, user agent (up to 512 characters) and referrer (up to 2048); no IP address
+Why: The IP address is personal data under GDPR and Brazil's LGPD, and none of the stats the API offers (total, per day, top referrers) needs it. Not storing it is simpler than protecting it, and a column can be added later if unique visitors are ever needed.
+
+
+Decision: Raw referrer or only the domain
+Options: Store the domain, or store the raw referrer and extract the domain when calculating stats
+Chosen: Store the raw referrer (cut to the column length)
+Why: Nothing is lost, and the "top referrers" query can group by domain with a SQL expression. If the grouping rule changes, old clicks are still correct.
+
+
+Decision: What happens to clicks when a link is deleted
+Options: Delete them too (ON DELETE CASCADE), or block deleting a link that has clicks
+Chosen: ON DELETE CASCADE on clicks.link_id
+Why: Clicks have no meaning without their link. The rule lives in the database, so it also holds for deletes that do not go through the ORM; a test checks it.
+
+
+Decision: Which index clicks get
+Options: No index, one on link_id, or one on (link_id, clicked_at)
+Chosen: One composite index on (link_id, clicked_at)
+Why: Every stats query filters by link and the per-day one also groups by time. The composite index serves both and any lookup by link_id alone, so a separate link_id index would be redundant.
